@@ -19,6 +19,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('LUDO KING'), findsOneWidget);
+      expect(find.text('ONLINE MULTIPLAYER'), findsOneWidget);
       expect(find.text('VS COMPUTER'), findsOneWidget);
       expect(find.text('PASS & PLAY'), findsOneWidget);
       expect(find.text('QUICK LUDO'), findsOneWidget);
@@ -28,6 +29,14 @@ void main() {
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+      await tester.tap(find.text('ONLINE MULTIPLAYER'));
+      await tester.pumpAndSettle();
+      expect(find.text('Online Multiplayer'), findsOneWidget);
+      expect(find.text('QUICK MATCH'), findsOneWidget);
+      expect(find.text('CREATE ROOM'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close online lobby'));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('QUICK PLAY (4P VS BOTS)'));
       await tester.pump();

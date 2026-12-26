@@ -1,29 +1,16 @@
 import 'dart:math';
 import 'dart:ui' show Offset;
 
-import 'package:flutter/foundation.dart';
-
 import '../models/board_coordinates.dart';
 import '../models/ludo_enums.dart';
 import '../models/ludo_models.dart';
 import 'ludo_ai.dart';
+import 'ludo_controller_base.dart';
 import 'sound_effects.dart';
 
-class BurstEffect {
-  const BurstEffect({
-    required this.id,
-    required this.boardPosition,
-    required this.color,
-    required this.isHomeCelebration,
-  });
+export 'ludo_controller_base.dart' show BurstEffect, LudoMatchController;
 
-  final int id;
-  final Offset boardPosition;
-  final PlayerColor color;
-  final bool isHomeCelebration;
-}
-
-class LudoGameController extends ChangeNotifier {
+class LudoGameController extends LudoMatchController {
   LudoGameController({
     required this.config,
     Random? random,
@@ -36,6 +23,7 @@ class LudoGameController extends ChangeNotifier {
     _initMatch();
   }
 
+  @override
   final GameConfig config;
   final Random _random;
   final Duration rollDuration;
@@ -44,6 +32,7 @@ class LudoGameController extends ChangeNotifier {
   final Duration turnTransitionDelay;
   final bool enableFeedback;
 
+  @override
   late final List<LudoPlayer> players;
   int _currentPlayerIndex = 0;
   int _diceValue = 6;
@@ -58,21 +47,35 @@ class LudoGameController extends ChangeNotifier {
   int _nextRank = 1;
   bool _disposed = false;
 
+  @override
   LudoPlayer get currentPlayer => players[_currentPlayerIndex];
+  @override
   int get currentPlayerIndex => _currentPlayerIndex;
+  @override
   int get diceValue => _diceValue;
   int get consecutiveSixes => _consecutiveSixes;
+  @override
   TurnPhase get phase => _phase;
+  @override
   List<MoveOption> get legalMoves => _legalMoves;
+  @override
   String get statusBanner => _statusBanner;
+  @override
   String? get animatingTokenId => _animatingTokenId;
+  @override
   BurstEffect? get activeBurst => _activeBurst;
+  @override
   EmoteBubble? get activeEmote => _activeEmote;
+  @override
   bool get isGameOver => _phase == TurnPhase.gameOver;
+  @override
+  bool get canLocalPlayerAct => !currentPlayer.type.isBot;
 
+  @override
   Set<String> get movableTokenIds =>
       _legalMoves.map((m) => m.token.id).toSet();
 
+  @override
   List<LudoPlayer> get rankedPlayers {
     final sorted = List<LudoPlayer>.from(players);
     sorted.sort((a, b) {
@@ -87,7 +90,6 @@ class LudoGameController extends ChangeNotifier {
   void _initMatch() {
     players = config.players.map((setup) {
       final tokens = List<LudoToken>.generate(4, (slot) {
-        // In Quick mode, 1 token starts open on the player's start square.
         final startProgress =
             (config.mode == GameMode.quick && slot == 0) ? 0 : -1;
         return LudoToken(
@@ -114,7 +116,7 @@ class LudoGameController extends ChangeNotifier {
     _statusBanner = "${currentPlayer.name}'s turn — Tap dice to roll";
   }
 
-  /// Starts the match loop if player 0 is a bot.
+  @override
   void startIfBotTurn() {
     if (_disposed) return;
     if (currentPlayer.type.isBot && _phase == TurnPhase.waitingForRoll) {
@@ -122,6 +124,7 @@ class LudoGameController extends ChangeNotifier {
     }
   }
 
+  @override
   void sendEmote(PlayerColor color, String text) {
     if (_disposed) return;
     _effectCounter++;
@@ -137,6 +140,7 @@ class LudoGameController extends ChangeNotifier {
     });
   }
 
+  @override
   Future<void> rollDice({int? forcedRoll}) async {
     if (_disposed || _phase != TurnPhase.waitingForRoll) return;
 
@@ -166,7 +170,6 @@ class LudoGameController extends ChangeNotifier {
       _consecutiveSixes = 0;
     }
 
-    // Classic Ludo King rule: 3 consecutive sixes forfeit the turn.
     if (_consecutiveSixes >= 3) {
       _consecutiveSixes = 0;
       _legalMoves = const [];
@@ -195,7 +198,6 @@ class LudoGameController extends ChangeNotifier {
       return;
     }
 
-    // Check if human player has a trivial single choice and autoMoveSingleOption is on.
     if (!player.type.isBot &&
         config.autoMoveSingleOption &&
         _hasSingleEffectiveChoice(_legalMoves)) {
@@ -301,6 +303,7 @@ class LudoGameController extends ChangeNotifier {
     return victims;
   }
 
+  @override
   Future<void> selectToken(LudoToken token) async {
     if (_disposed || _phase != TurnPhase.waitingForMove) return;
     if (currentPlayer.type.isBot) return;
@@ -333,7 +336,9 @@ class LudoGameController extends ChangeNotifier {
         if (_disposed) return;
       }
     } else {
-      for (int step = option.fromProgress + 1; step <= option.toProgress; step++) {
+      for (int step = option.fromProgress + 1;
+          step <= option.toProgress;
+          step++) {
         token.progress = step;
         if (enableFeedback) {
           SoundEffects.playHop(
@@ -351,7 +356,6 @@ class LudoGameController extends ChangeNotifier {
 
     _animatingTokenId = null;
 
-    // Handle captures.
     bool didCapture = false;
     if (option.capturedTokens.isNotEmpty) {
       didCapture = true;
@@ -376,7 +380,6 @@ class LudoGameController extends ChangeNotifier {
       }
     }
 
-    // Handle reaching home.
     if (option.willReachHome) {
       final homePos = BoardGeometry.positionForProgress(
         color: token.color,
@@ -392,7 +395,6 @@ class LudoGameController extends ChangeNotifier {
       }
     }
 
-    // Check if player just won / finished!
     if (player.tokensHomeCount >= config.mode.tokensRequiredToWin &&
         !player.hasFinished) {
       player.finishRank = _nextRank++;
@@ -420,7 +422,6 @@ class LudoGameController extends ChangeNotifier {
       }
     }
 
-    // Bonus roll for rolling 6, capturing an opponent, or reaching home.
     final getsBonusRoll = _diceValue == 6 || didCapture || option.willReachHome;
     if (getsBonusRoll) {
       _phase = TurnPhase.waitingForRoll;

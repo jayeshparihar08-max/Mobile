@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Node.js multiplayer server build/deps
+server/node_modules/
+server/public/
+server/firebase-applet-config.json
+

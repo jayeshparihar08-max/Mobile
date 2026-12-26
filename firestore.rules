@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection `online_rooms` (ID: `{roomCode}`, 6-char uppercase alphanumeric `^[A-Z0-9]+$`, maxLength 10)
+//   Managed exclusively by the Cloud Run Node.js backend (`server/server.js`) using `firebase-admin`
+//   on database `ludo-king-db` (see `firebase-blueprint.json`).
+//   Fields:
+//     - roomCode: string (required, maxLength 10, `^[A-Z0-9]+$`)
+//     - mode: string (required, `'classic'` | `'quick'`)
+//     - maxPlayers: integer (required, 2 | 3 | 4)
+//     - isPublic: bool
+//     - status: string (required, `'waiting'` | `'playing'` | `'finished'`)
+//     - phase: string (`'waitingForRoll'` | `'waitingForMove'` | `'gameOver'`)
+//     - hostColor: string (`'red'` | `'green'` | `'yellow'` | `'blue'`)
+//     - currentPlayerIndex: integer
+//     - diceValue: integer
+//     - consecutiveSixes: integer
+//     - legalMoves: list
+//     - statusBanner: string (maxLength 200)
+//     - lastEvent: map | null
+//     - players: list (sanitized player maps; `seatToken` omitted)
+//     - updatedAt: integer (epoch ms)
+//     - updatedAtServer: timestamp (serverTimestamp)
+//
+// Access Matrix:
+// - Collection `online_rooms/{roomCode}` (and any subcollections):
+//     - get, list, create, update, delete: Backend-only via `firebase-admin` (bypasses Security Rules).
+//     - Direct client access (authenticated or unauthenticated): DENIED (`false`).
+//       Clients interact exclusively with the Cloud Run HTTP/WebSocket API and never connect directly to Firestore.
+// - All other paths (`/{document=**}`):
+//     - get, list, create, update, delete: DENIED (`false`).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Authoritative multiplayer room state is exclusively managed server-side via Admin SDK.
+    match /online_rooms/{roomCode} {
+      allow read, write: if false;
+
+      match /{document=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // Default deny all other paths.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

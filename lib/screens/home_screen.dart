@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/online_ludo_controller.dart';
+import '../logic/online_multiplayer_service.dart';
 import '../models/ludo_enums.dart';
 import '../models/ludo_models.dart';
 import '../widgets/crown_logo.dart';
 import 'game_screen.dart';
 import 'match_setup_sheet.dart';
+import 'online_lobby_sheet.dart';
 import 'rules_sheet.dart';
 import 'settings_sheet.dart';
 
@@ -16,6 +19,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final OnlineMultiplayerService _onlineService = OnlineMultiplayerService();
+
   BoardTheme _boardTheme = BoardTheme.royalClassic;
   bool _soundEnabled = true;
   bool _hapticsEnabled = true;
@@ -45,6 +50,45 @@ class _HomeScreenState extends State<HomeScreen> {
         onStartMatch: _launchMatch,
       ),
     );
+  }
+
+  void _openOnlineLobby() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => OnlineLobbySheet(
+        service: _onlineService,
+        playerName: _profileName,
+        playerAvatar: _profileAvatar,
+        onJoinedSession: _launchOnlineMatch,
+      ),
+    );
+  }
+
+  Future<void> _launchOnlineMatch(OnlineRoomSession session) async {
+    final onlineController = OnlineLudoController(
+      session: session,
+      service: _onlineService,
+      boardTheme: _boardTheme,
+      soundEnabled: _soundEnabled,
+      hapticsEnabled: _hapticsEnabled,
+    );
+    final won = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => GameScreen(
+          config: onlineController.config,
+          controller: onlineController,
+        ),
+      ),
+    );
+    onlineController.dispose();
+    if (won == true && mounted) {
+      setState(() {
+        _wins++;
+        _coins += 250;
+      });
+    }
   }
 
   Future<void> _launchMatch(GameConfig config) async {
@@ -437,13 +481,13 @@ class _HomeScreenState extends State<HomeScreen> {
                             ],
                           ),
 
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 14),
 
                           // Hero Crown + Ludo King Emblem
                           Column(
                             children: [
-                              const CrownLogo(size: 102),
-                              const SizedBox(height: 8),
+                              const CrownLogo(size: 92),
+                              const SizedBox(height: 6),
                               Semantics(
                                 header: true,
                                 child: ShaderMask(
@@ -460,7 +504,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   child: const Text(
                                     'LUDO KING',
                                     style: TextStyle(
-                                      fontSize: 40,
+                                      fontSize: 38,
                                       fontWeight: FontWeight.w900,
                                       letterSpacing: 2.5,
                                       color: Colors.white,
@@ -503,7 +547,103 @@ class _HomeScreenState extends State<HomeScreen> {
                             ],
                           ),
 
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 16),
+
+                          // Featured Online Multiplayer Card
+                          Semantics(
+                            button: true,
+                            label:
+                                'ONLINE MULTIPLAYER, Play live with room codes or quick match',
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(20),
+                                onTap: _openOnlineLobby,
+                                child: Ink(
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Color(0xFFB91C1C),
+                                        Color(0xFF7F1D1D),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: const Color(0xFFFFD54F),
+                                      width: 2.2,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color:
+                                            Colors.black.withValues(alpha: 0.38),
+                                        blurRadius: 12,
+                                        offset: const Offset(0, 5),
+                                      ),
+                                    ],
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 14,
+                                  ),
+                                  child: ExcludeSemantics(
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.all(10),
+                                          decoration: BoxDecoration(
+                                            color: Colors.black
+                                                .withValues(alpha: 0.25),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(
+                                            Icons.public_rounded,
+                                            color: Color(0xFFFFE082),
+                                            size: 28,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 14),
+                                        const Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'ONLINE MULTIPLAYER',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.w900,
+                                                  fontSize: 15,
+                                                  letterSpacing: 0.7,
+                                                ),
+                                              ),
+                                              SizedBox(height: 2),
+                                              Text(
+                                                'Live rooms, 6-letter codes & quick match',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const Icon(
+                                          Icons.arrow_forward_ios_rounded,
+                                          color: Color(0xFFFFE082),
+                                          size: 18,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 12),
 
                           // Mode Cards 2x2 Responsive Grid
                           Column(
@@ -546,7 +686,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 12),
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -585,7 +725,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             ],
                           ),
 
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 16),
 
                           // Instant Quick Start Button
                           SizedBox(
@@ -656,7 +796,7 @@ class _ModeCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 126),
+            constraints: const BoxConstraints(minHeight: 118),
             child: Ink(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -674,20 +814,20 @@ class _ModeCard extends StatelessWidget {
                   ),
                 ],
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               child: ExcludeSemantics(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(9),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.22),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(icon, color: Colors.white, size: 28),
+                      child: Icon(icon, color: Colors.white, size: 26),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                       title,
                       textAlign: TextAlign.center,

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../logic/ludo_engine.dart';
+import '../logic/ludo_controller_base.dart';
 import '../models/board_coordinates.dart';
 import '../models/ludo_enums.dart';
 import '../models/ludo_models.dart';
@@ -15,7 +15,7 @@ class LudoBoard extends StatelessWidget {
     required this.theme,
   });
 
-  final LudoGameController controller;
+  final LudoMatchController controller;
   final BoardTheme theme;
 
   @override
@@ -107,7 +107,7 @@ class LudoBoard extends StatelessWidget {
                     final moveOption = moveById[token.id];
                     final isMovable = moveOption != null &&
                         controller.phase == TurnPhase.waitingForMove &&
-                        !controller.currentPlayer.type.isBot;
+                        controller.canLocalPlayerAct;
                     final isAnimating = controller.animatingTokenId == token.id;
 
                     return AnimatedPositioned(

@@ -1,0 +1,54 @@
+{
+  "entities": {
+    "OnlineRoom": {
+      "title": "Online Ludo Room",
+      "description": "Server-managed real-time multiplayer Ludo room state and participant standings.",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "description": "6-character uppercase room invite code.",
+          "maxLength": 10,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "mode": {
+          "type": "string",
+          "description": "classic or quick"
+        },
+        "maxPlayers": {
+          "type": "integer"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "description": "waiting, playing, or finished"
+        },
+        "phase": {
+          "type": "string"
+        },
+        "hostColor": {
+          "type": "string"
+        },
+        "currentPlayerIndex": {
+          "type": "integer"
+        },
+        "diceValue": {
+          "type": "integer"
+        },
+        "statusBanner": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": ["roomCode", "mode", "maxPlayers", "status"]
+    }
+  },
+  "firestore": {
+    "/online_rooms/{roomCode}": {
+      "schema": "OnlineRoom",
+      "description": "Authoritative multiplayer room snapshots managed exclusively by the Cloud Run backend via Admin SDK."
+    }
+  }
+}

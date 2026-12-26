@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../logic/ludo_engine.dart';
@@ -16,16 +17,17 @@ class GameScreen extends StatefulWidget {
   });
 
   final GameConfig config;
-  final LudoGameController? controller;
+  final LudoMatchController? controller;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
 }
 
 class _GameScreenState extends State<GameScreen> {
-  late LudoGameController _controller;
+  late LudoMatchController _controller;
   late bool _ownsController;
   bool _shownVictory = false;
+  bool _startingOnlineMatch = false;
 
   static const List<String> _quickEmotes = [
     'Nice move! 👏',
@@ -79,9 +81,11 @@ class _GameScreenState extends State<GameScreen> {
           'Leave Match?',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
         ),
-        content: const Text(
-          'Your current Ludo match progress will be lost.',
-          style: TextStyle(color: Colors.white70),
+        content: Text(
+          _controller.isOnlineMatch
+              ? 'You will disconnect from room ${_controller.roomCode ?? ''}.'
+              : 'Your current Ludo match progress will be lost.',
+          style: const TextStyle(color: Colors.white70),
         ),
         actions: [
           TextButton(
@@ -102,7 +106,7 @@ class _GameScreenState extends State<GameScreen> {
     return exit ?? false;
   }
 
-  void _restartMatch() {
+  void _restartOfflineMatch() {
     _controller.removeListener(_onGameChanged);
     if (_ownsController) {
       _controller.dispose();
@@ -121,7 +125,9 @@ class _GameScreenState extends State<GameScreen> {
   void _showVictoryDialog() {
     final ranked = _controller.rankedPlayers;
     final winner = ranked.first;
-    final humanWon = !winner.type.isBot;
+    final humanWon = _controller.isOnlineMatch
+        ? winner.color == _controller.localPlayerColor
+        : !winner.type.isBot;
 
     showDialog<void>(
       context: context,
@@ -259,28 +265,30 @@ class _GameScreenState extends State<GameScreen> {
                       child: const Text('Lobby'),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFFC107),
-                        foregroundColor: const Color(0xFF211600),
-                        minimumSize: const Size.fromHeight(48),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                  if (!_controller.isOnlineMatch) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFFC107),
+                          foregroundColor: const Color(0xFF211600),
+                          minimumSize: const Size.fromHeight(48),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _restartOfflineMatch();
+                        },
+                        child: const Text(
+                          'Play Again',
+                          style: TextStyle(fontWeight: FontWeight.w800),
                         ),
                       ),
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        _restartMatch();
-                      },
-                      child: const Text(
-                        'Play Again',
-                        style: TextStyle(fontWeight: FontWeight.w800),
-                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ],
@@ -291,12 +299,15 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _openEmoteMenu() {
-    final sender = _controller.currentPlayer.type.isBot
-        ? _controller.players.firstWhere(
-            (p) => !p.type.isBot,
-            orElse: () => _controller.players.first,
-          )
-        : _controller.currentPlayer;
+    final senderColor = _controller.localPlayerColor ??
+        (_controller.currentPlayer.type.isBot
+            ? _controller.players
+                .firstWhere(
+                  (p) => !p.type.isBot,
+                  orElse: () => _controller.players.first,
+                )
+                .color
+            : _controller.currentPlayer.color);
 
     showModalBottomSheet<void>(
       context: context,
@@ -327,11 +338,207 @@ class _GameScreenState extends State<GameScreen> {
                 ),
                 onPressed: () {
                   Navigator.pop(ctx);
-                  _controller.sendEmote(sender.color, text);
+                  _controller.sendEmote(senderColor, text);
                 },
               );
             }).toList(),
           ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _copyRoomCode(String code) async {
+    await Clipboard.setData(ClipboardData(text: code));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Room code $code copied! Share it with friends.'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Widget _buildWaitingRoomCard() {
+    final code = _controller.roomCode ?? '';
+    final players = _controller.players;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF132A73), Color(0xFF0A1642)],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFFFD54F), width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CrownLogo(size: 56),
+            const SizedBox(height: 8),
+            Semantics(
+              header: true,
+              child: const Text(
+                'Waiting for Players',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Share this room code with friends to join',
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.78),
+                fontSize: 12.5,
+              ),
+            ),
+            const SizedBox(height: 12),
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _copyRoomCode(code),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFFFD54F), width: 2),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      code,
+                      style: const TextStyle(
+                        color: Color(0xFFFFE082),
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 4,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Icon(
+                      Icons.copy_rounded,
+                      color: Color(0xFFFFE082),
+                      size: 20,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            ...players.map(
+              (p) => Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: p.color.primary.withValues(alpha: 0.75),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    AvatarBadge(
+                      avatarIndex: p.avatarIndex,
+                      accentColor: p.color.primary,
+                      size: 34,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        p.name,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: p.color.primary,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        p.color.label,
+                        style: TextStyle(
+                          color: p.color.onPrimaryText,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_controller.isHost)
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFFC107),
+                    foregroundColor: const Color(0xFF211600),
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: _startingOnlineMatch
+                      ? null
+                      : () async {
+                          setState(() => _startingOnlineMatch = true);
+                          final err =
+                              await _controller.startOnlineMatchWithBots();
+                          if (mounted) {
+                            setState(() => _startingOnlineMatch = false);
+                            if (err != null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(err)),
+                              );
+                            }
+                          }
+                        },
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(
+                    _startingOnlineMatch
+                        ? 'STARTING...'
+                        : 'START NOW (FILL WITH BOTS)',
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+              )
+            else
+              Text(
+                'Waiting for host to start or more players to join...',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.78),
+                  fontSize: 12.5,
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -356,7 +563,7 @@ class _GameScreenState extends State<GameScreen> {
               listenable: _controller,
               builder: (context, _) {
                 final activePlayer = _controller.currentPlayer;
-                final canHumanRoll = !activePlayer.type.isBot &&
+                final canHumanRoll = _controller.canLocalPlayerAct &&
                     _controller.phase == TurnPhase.waitingForRoll;
                 final isRolling = _controller.phase == TurnPhase.rolling;
                 final green = _playerForColor(PlayerColor.green);
@@ -426,8 +633,11 @@ class _GameScreenState extends State<GameScreen> {
                                               width: 10,
                                               height: 10,
                                               decoration: BoxDecoration(
-                                                color:
-                                                    activePlayer.color.primary,
+                                                color: _controller.isOnlineMatch &&
+                                                        !_controller
+                                                            .isSocketConnected
+                                                    ? Colors.orangeAccent
+                                                    : activePlayer.color.primary,
                                                 shape: BoxShape.circle,
                                               ),
                                             ),
@@ -495,108 +705,119 @@ class _GameScreenState extends State<GameScreen> {
 
                           const Spacer(),
 
-                          // Top Corner HUDs (Green TL & Yellow TR)
-                          FocusTraversalGroup(
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: PlayerHudCard(
-                                    player: green,
-                                    isActive: green != null &&
-                                        activePlayer.color == PlayerColor.green,
-                                    isRolling: isRolling,
-                                    canRoll: canHumanRoll,
-                                    diceValue: _controller.diceValue,
-                                    tokensRequiredToWin:
-                                        widget.config.mode.tokensRequiredToWin,
-                                    alignRight: false,
-                                    onRollDice: _controller.rollDice,
-                                    emoteText: emote?.color == PlayerColor.green
-                                        ? emote!.text
-                                        : null,
+                          if (_controller.isRoomWaiting)
+                            Flexible(
+                              flex: 12,
+                              child: _buildWaitingRoomCard(),
+                            )
+                          else ...[
+                            // Top Corner HUDs (Green TL & Yellow TR)
+                            FocusTraversalGroup(
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: PlayerHudCard(
+                                      player: green,
+                                      isActive: green != null &&
+                                          activePlayer.color ==
+                                              PlayerColor.green,
+                                      isRolling: isRolling,
+                                      canRoll: canHumanRoll,
+                                      diceValue: _controller.diceValue,
+                                      tokensRequiredToWin: _controller
+                                          .config.mode.tokensRequiredToWin,
+                                      alignRight: false,
+                                      onRollDice: _controller.rollDice,
+                                      emoteText:
+                                          emote?.color == PlayerColor.green
+                                              ? emote!.text
+                                              : null,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: PlayerHudCard(
-                                    player: yellow,
-                                    isActive: yellow != null &&
-                                        activePlayer.color ==
-                                            PlayerColor.yellow,
-                                    isRolling: isRolling,
-                                    canRoll: canHumanRoll,
-                                    diceValue: _controller.diceValue,
-                                    tokensRequiredToWin:
-                                        widget.config.mode.tokensRequiredToWin,
-                                    alignRight: true,
-                                    onRollDice: _controller.rollDice,
-                                    emoteText:
-                                        emote?.color == PlayerColor.yellow
-                                            ? emote!.text
-                                            : null,
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: PlayerHudCard(
+                                      player: yellow,
+                                      isActive: yellow != null &&
+                                          activePlayer.color ==
+                                              PlayerColor.yellow,
+                                      isRolling: isRolling,
+                                      canRoll: canHumanRoll,
+                                      diceValue: _controller.diceValue,
+                                      tokensRequiredToWin: _controller
+                                          .config.mode.tokensRequiredToWin,
+                                      alignRight: true,
+                                      onRollDice: _controller.rollDice,
+                                      emoteText:
+                                          emote?.color == PlayerColor.yellow
+                                              ? emote!.text
+                                              : null,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          const SizedBox(height: 10),
-
-                          // Central 15x15 Ludo Board
-                          Flexible(
-                            flex: 12,
-                            child: FocusTraversalGroup(
-                              child: LudoBoard(
-                                controller: _controller,
-                                theme: widget.config.boardTheme,
+                                ],
                               ),
                             ),
-                          ),
 
-                          const SizedBox(height: 10),
+                            const SizedBox(height: 10),
 
-                          // Bottom Corner HUDs (Red BL & Blue BR)
-                          FocusTraversalGroup(
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: PlayerHudCard(
-                                    player: red,
-                                    isActive: red != null &&
-                                        activePlayer.color == PlayerColor.red,
-                                    isRolling: isRolling,
-                                    canRoll: canHumanRoll,
-                                    diceValue: _controller.diceValue,
-                                    tokensRequiredToWin:
-                                        widget.config.mode.tokensRequiredToWin,
-                                    alignRight: false,
-                                    onRollDice: _controller.rollDice,
-                                    emoteText: emote?.color == PlayerColor.red
-                                        ? emote!.text
-                                        : null,
-                                  ),
+                            // Central 15x15 Ludo Board
+                            Flexible(
+                              flex: 12,
+                              child: FocusTraversalGroup(
+                                child: LudoBoard(
+                                  controller: _controller,
+                                  theme: widget.config.boardTheme,
                                 ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: PlayerHudCard(
-                                    player: blue,
-                                    isActive: blue != null &&
-                                        activePlayer.color == PlayerColor.blue,
-                                    isRolling: isRolling,
-                                    canRoll: canHumanRoll,
-                                    diceValue: _controller.diceValue,
-                                    tokensRequiredToWin:
-                                        widget.config.mode.tokensRequiredToWin,
-                                    alignRight: true,
-                                    onRollDice: _controller.rollDice,
-                                    emoteText: emote?.color == PlayerColor.blue
-                                        ? emote!.text
-                                        : null,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
+
+                            const SizedBox(height: 10),
+
+                            // Bottom Corner HUDs (Red BL & Blue BR)
+                            FocusTraversalGroup(
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: PlayerHudCard(
+                                      player: red,
+                                      isActive: red != null &&
+                                          activePlayer.color == PlayerColor.red,
+                                      isRolling: isRolling,
+                                      canRoll: canHumanRoll,
+                                      diceValue: _controller.diceValue,
+                                      tokensRequiredToWin: _controller
+                                          .config.mode.tokensRequiredToWin,
+                                      alignRight: false,
+                                      onRollDice: _controller.rollDice,
+                                      emoteText: emote?.color == PlayerColor.red
+                                          ? emote!.text
+                                          : null,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: PlayerHudCard(
+                                      player: blue,
+                                      isActive: blue != null &&
+                                          activePlayer.color ==
+                                              PlayerColor.blue,
+                                      isRolling: isRolling,
+                                      canRoll: canHumanRoll,
+                                      diceValue: _controller.diceValue,
+                                      tokensRequiredToWin: _controller
+                                          .config.mode.tokensRequiredToWin,
+                                      alignRight: true,
+                                      onRollDice: _controller.rollDice,
+                                      emoteText:
+                                          emote?.color == PlayerColor.blue
+                                              ? emote!.text
+                                              : null,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
 
                           const Spacer(),
 
@@ -611,7 +832,9 @@ class _GameScreenState extends State<GameScreen> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              '${widget.config.mode.title} Mode • ${widget.config.players.length} Players',
+                              _controller.isOnlineMatch
+                                  ? 'Online • Room ${_controller.roomCode ?? ''} • You: ${_controller.localPlayerColor?.label ?? ''}'
+                                  : '${_controller.config.mode.title} Mode • ${_controller.players.length} Players',
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.80),
                                 fontSize: 11.5,
