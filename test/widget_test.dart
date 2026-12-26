@@ -79,7 +79,9 @@ void main() {
 
       expect(find.byType(LudoBoard), findsOneWidget);
       expect(find.byType(LudoTokenWidget), findsNWidgets(8));
-      expect(find.text('Classic Mode • 2 Players'), findsOneWidget);
+      expect(find.text('CLASSIC'), findsOneWidget);
+      expect(find.text('2 Players'), findsOneWidget);
+      expect(find.text('TURN'), findsOneWidget);
 
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 

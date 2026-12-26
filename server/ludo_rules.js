@@ -151,9 +151,16 @@ function startMatch(room, { fillBots = true } = {}) {
   room.diceValue = 1;
   room.consecutiveSixes = 0;
   room.legalMoves = [];
-  room.statusBanner = `${room.players[0].name}'s turn — Tap dice to roll`;
+  room.statusBanner = `${turnPrefix(room.players[0].name)} — Tap dice`;
   room.updatedAt = Date.now();
   return { ok: true };
+}
+
+function turnPrefix(name) {
+  const trimmed = String(name || '').trim();
+  if (trimmed.toLowerCase() === 'you') return 'Your turn';
+  if (trimmed.toLowerCase().endsWith('s')) return `${trimmed}' turn`;
+  return `${trimmed}'s turn`;
 }
 
 function findCapturableOpponents(room, moverColor, moverProgress) {
@@ -344,8 +351,8 @@ function advanceToNextPlayer(room, { keepBanner = false } = {}) {
   if (!keepBanner) {
     const next = room.players[room.currentPlayerIndex];
     room.statusBanner = next.isBot
-      ? `${next.name}'s turn...`
-      : `${next.name}'s turn — Tap dice`;
+        ? turnPrefix(next.name)
+        : `${turnPrefix(next.name)} — Tap dice`;
   }
   room.updatedAt = Date.now();
 }

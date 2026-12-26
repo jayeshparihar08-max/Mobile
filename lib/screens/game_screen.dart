@@ -7,6 +7,7 @@ import '../models/ludo_models.dart';
 import '../screens/rules_sheet.dart';
 import '../widgets/crown_logo.dart';
 import '../widgets/ludo_board.dart';
+import '../widgets/ludo_dice.dart';
 import '../widgets/player_hud_card.dart';
 
 class GameScreen extends StatefulWidget {
@@ -544,6 +545,150 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  Widget _buildBottomDiceDock({
+    required LudoPlayer activePlayer,
+    required bool canHumanRoll,
+    required bool isRolling,
+  }) {
+    final hintText = switch (_controller.phase) {
+      TurnPhase.rolling => 'Rolling...',
+      TurnPhase.waitingForMove =>
+        _controller.canLocalPlayerAct ? 'Pick a glowing pawn' : 'Moving...',
+      TurnPhase.animatingMove => 'Hopping...',
+      TurnPhase.gameOver => 'Match complete!',
+      TurnPhase.waitingForRoll =>
+        canHumanRoll ? 'Tap dice to roll' : 'Bot rolling...',
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.black.withValues(alpha: 0.34),
+            Colors.black.withValues(alpha: 0.56),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: canHumanRoll
+              ? const Color(0xFFFFD54F)
+              : activePlayer.color.primary.withValues(alpha: 0.65),
+          width: canHumanRoll ? 2.0 : 1.3,
+        ),
+      ),
+      child: Row(
+        children: [
+          // Left: Active Turn Info
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: activePlayer.color.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        activePlayer.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  hintText,
+                  style: TextStyle(
+                    color: canHumanRoll
+                        ? const Color(0xFFFFE082)
+                        : Colors.white.withValues(alpha: 0.78),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Center: Dedicated Tactile Dice Tray
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF5C3414), Color(0xFF3A1F0A)],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: const Color(0xFFFFD54F).withValues(alpha: 0.8),
+                width: 1.5,
+              ),
+            ),
+            child: LudoDice(
+              value: _controller.diceValue,
+              isRolling: isRolling,
+              canRoll: canHumanRoll,
+              accentColor: activePlayer.color.primary,
+              onTap: _controller.rollDice,
+              size: 54,
+            ),
+          ),
+
+          // Right: Match Meta / Emote Shortcut
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _controller.isOnlineMatch
+                      ? 'ROOM ${_controller.roomCode ?? ''}'
+                      : _controller.config.mode.title.toUpperCase(),
+                  style: const TextStyle(
+                    color: Color(0xFFFFE082),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  _controller.isOnlineMatch
+                      ? 'You: ${_controller.localPlayerColor?.label ?? ''}'
+                      : '${_controller.players.length} Players',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.78),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -595,6 +740,10 @@ class _GameScreenState extends State<GameScreen> {
                                   style: IconButton.styleFrom(
                                     backgroundColor:
                                         Colors.black.withValues(alpha: 0.36),
+                                    side: BorderSide(
+                                      color: const Color(0xFFFFD54F)
+                                          .withValues(alpha: 0.45),
+                                    ),
                                   ),
                                   onPressed: () async {
                                     if (await _confirmExit() &&
@@ -615,7 +764,7 @@ class _GameScreenState extends State<GameScreen> {
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 12,
-                                        vertical: 8,
+                                        vertical: 10,
                                       ),
                                       decoration: BoxDecoration(
                                         color:
@@ -646,6 +795,8 @@ class _GameScreenState extends State<GameScreen> {
                                           Expanded(
                                             child: Text(
                                               _controller.statusBanner,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
                                                 color: Colors.white,
                                                 fontWeight: FontWeight.w700,
@@ -668,6 +819,10 @@ class _GameScreenState extends State<GameScreen> {
                                   style: IconButton.styleFrom(
                                     backgroundColor:
                                         Colors.black.withValues(alpha: 0.36),
+                                    side: BorderSide(
+                                      color: const Color(0xFFFFD54F)
+                                          .withValues(alpha: 0.45),
+                                    ),
                                   ),
                                   onPressed: _openEmoteMenu,
                                   icon: const Icon(
@@ -685,6 +840,10 @@ class _GameScreenState extends State<GameScreen> {
                                   style: IconButton.styleFrom(
                                     backgroundColor:
                                         Colors.black.withValues(alpha: 0.36),
+                                    side: BorderSide(
+                                      color: const Color(0xFFFFD54F)
+                                          .withValues(alpha: 0.45),
+                                    ),
                                   ),
                                   onPressed: () {
                                     showModalBottomSheet<void>(
@@ -721,13 +880,9 @@ class _GameScreenState extends State<GameScreen> {
                                       isActive: green != null &&
                                           activePlayer.color ==
                                               PlayerColor.green,
-                                      isRolling: isRolling,
-                                      canRoll: canHumanRoll,
-                                      diceValue: _controller.diceValue,
                                       tokensRequiredToWin: _controller
                                           .config.mode.tokensRequiredToWin,
                                       alignRight: false,
-                                      onRollDice: _controller.rollDice,
                                       emoteText:
                                           emote?.color == PlayerColor.green
                                               ? emote!.text
@@ -741,13 +896,9 @@ class _GameScreenState extends State<GameScreen> {
                                       isActive: yellow != null &&
                                           activePlayer.color ==
                                               PlayerColor.yellow,
-                                      isRolling: isRolling,
-                                      canRoll: canHumanRoll,
-                                      diceValue: _controller.diceValue,
                                       tokensRequiredToWin: _controller
                                           .config.mode.tokensRequiredToWin,
                                       alignRight: true,
-                                      onRollDice: _controller.rollDice,
                                       emoteText:
                                           emote?.color == PlayerColor.yellow
                                               ? emote!.text
@@ -782,13 +933,9 @@ class _GameScreenState extends State<GameScreen> {
                                       player: red,
                                       isActive: red != null &&
                                           activePlayer.color == PlayerColor.red,
-                                      isRolling: isRolling,
-                                      canRoll: canHumanRoll,
-                                      diceValue: _controller.diceValue,
                                       tokensRequiredToWin: _controller
                                           .config.mode.tokensRequiredToWin,
                                       alignRight: false,
-                                      onRollDice: _controller.rollDice,
                                       emoteText: emote?.color == PlayerColor.red
                                           ? emote!.text
                                           : null,
@@ -801,13 +948,9 @@ class _GameScreenState extends State<GameScreen> {
                                       isActive: blue != null &&
                                           activePlayer.color ==
                                               PlayerColor.blue,
-                                      isRolling: isRolling,
-                                      canRoll: canHumanRoll,
-                                      diceValue: _controller.diceValue,
                                       tokensRequiredToWin: _controller
                                           .config.mode.tokensRequiredToWin,
                                       alignRight: true,
-                                      onRollDice: _controller.rollDice,
                                       emoteText:
                                           emote?.color == PlayerColor.blue
                                               ? emote!.text
@@ -821,27 +964,14 @@ class _GameScreenState extends State<GameScreen> {
 
                           const Spacer(),
 
-                          // Bottom Mode Pill
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.30),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              _controller.isOnlineMatch
-                                  ? 'Online • Room ${_controller.roomCode ?? ''} • You: ${_controller.localPlayerColor?.label ?? ''}'
-                                  : '${_controller.config.mode.title} Mode • ${_controller.players.length} Players',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.80),
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
+                          if (!_controller.isRoomWaiting)
+                            FocusTraversalGroup(
+                              child: _buildBottomDiceDock(
+                                activePlayer: activePlayer,
+                                canHumanRoll: canHumanRoll,
+                                isRolling: isRolling,
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ),

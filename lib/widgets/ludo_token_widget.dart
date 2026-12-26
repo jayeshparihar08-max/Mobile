@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/board_coordinates.dart';
+import '../models/ludo_enums.dart';
 import '../models/ludo_models.dart';
 
 class LudoTokenWidget extends StatefulWidget {
@@ -65,7 +68,8 @@ class _LudoTokenWidgetState extends State<LudoTokenWidget>
     if (t.isHome) return 'in home goal';
     if (t.isInHomeColumn) return 'in home column step ${t.progress - 50}';
     final track = t.globalTrackIndex;
-    final isSafe = track != null && BoardGeometry.safeTrackIndices.contains(track);
+    final isSafe =
+        track != null && BoardGeometry.safeTrackIndices.contains(track);
     return 'on track step ${t.progress + 1}${isSafe ? ' (safe square)' : ''}';
   }
 
@@ -110,7 +114,7 @@ class _LudoTokenWidgetState extends State<LudoTokenWidget>
               final pulse = widget.isMovable ? _pulseController.value : 0.0;
               final scale = widget.isAnimating
                   ? 1.24
-                  : (widget.isMovable ? 1.04 + pulse * 0.14 : 1.0);
+                  : (widget.isMovable ? 1.05 + pulse * 0.14 : 1.0);
 
               return Transform.scale(
                 scale: scale,
@@ -130,7 +134,7 @@ class _LudoTokenWidgetState extends State<LudoTokenWidget>
                               color: _focused
                                   ? Colors.cyanAccent
                                   : const Color(0xFFFFF59D)
-                                      .withValues(alpha: 0.9 - pulse * 0.25),
+                                      .withValues(alpha: 0.92 - pulse * 0.25),
                               width: _focused ? 3.0 : 2.5,
                             ),
                             boxShadow: [
@@ -145,56 +149,12 @@ class _LudoTokenWidgetState extends State<LudoTokenWidget>
                             ],
                           ),
                         ),
-                      Container(
-                        width: widget.size * 0.84,
-                        height: widget.size * 0.84,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            center: const Alignment(-0.3, -0.35),
-                            radius: 0.9,
-                            colors: [
-                              color.light,
-                              color.primary,
-                              color.dark,
-                            ],
-                          ),
-                          border: Border.all(
-                            color: Colors.white,
-                            width: widget.size * 0.085,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.42),
-                              blurRadius: widget.isAnimating ? 7 : 3.5,
-                              offset: Offset(0, widget.isAnimating ? 4 : 2),
-                            ),
-                          ],
-                        ),
-                        child: Center(
-                          child: Container(
-                            width: widget.size * 0.44,
-                            height: widget.size * 0.44,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white.withValues(alpha: 0.22),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                width: 1.0,
-                              ),
-                            ),
-                            alignment: Alignment.center,
-                            child: ExcludeSemantics(
-                              child: Text(
-                                color.shortSymbol,
-                                style: TextStyle(
-                                  color: color.onPrimaryText,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: (widget.size * 0.24).clamp(7.0, 12.0),
-                                  height: 1,
-                                ),
-                              ),
-                            ),
+                      ExcludeSemantics(
+                        child: CustomPaint(
+                          size: Size(widget.size * 0.92, widget.size * 0.92),
+                          painter: _SculptedPawnPainter(
+                            color: color,
+                            elevated: widget.isAnimating || widget.isMovable,
                           ),
                         ),
                       ),
@@ -208,4 +168,137 @@ class _LudoTokenWidgetState extends State<LudoTokenWidget>
       ),
     );
   }
+}
+
+class _SculptedPawnPainter extends CustomPainter {
+  _SculptedPawnPainter({required this.color, required this.elevated});
+
+  final PlayerColor color;
+  final bool elevated;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final center = Offset(w / 2, h / 2);
+    final outerR = w * 0.45;
+
+    // 1. Contact drop shadow
+    canvas.drawCircle(
+      Offset(center.dx, center.dy + (elevated ? h * 0.11 : h * 0.07)),
+      outerR * 0.98,
+      Paint()
+        ..color = Colors.black.withValues(alpha: elevated ? 0.46 : 0.34)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, elevated ? 4 : 2.2),
+    );
+
+    // 2. Crisp white outer pedestal rim
+    canvas.drawCircle(
+      center,
+      outerR,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Colors.white, Color(0xFFE2E8F0)],
+        ).createShader(Rect.fromCircle(center: center, radius: outerR)),
+    );
+    canvas.drawCircle(
+      center,
+      outerR,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0
+        ..color = color.dark.withValues(alpha: 0.7),
+    );
+
+    // 3. Lower dark bevel skirt
+    final skirtCenter = Offset(center.dx, center.dy + h * 0.02);
+    final skirtR = outerR * 0.80;
+    canvas.drawCircle(skirtCenter, skirtR, Paint()..color = color.dark);
+
+    // 4. Sculpted glossy dome
+    final domeCenter = Offset(center.dx, center.dy - h * 0.03);
+    final domeR = outerR * 0.74;
+    canvas.drawCircle(
+      domeCenter,
+      domeR,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.35, -0.4),
+          radius: 1.0,
+          colors: [
+            Color.lerp(color.light, Colors.white, 0.32)!,
+            color.primary,
+            color.dark,
+          ],
+          stops: const [0.0, 0.58, 1.0],
+        ).createShader(Rect.fromCircle(center: domeCenter, radius: domeR)),
+    );
+
+    // 5. Inner metallic cap ring
+    final capR = domeR * 0.56;
+    canvas.drawCircle(
+      domeCenter,
+      capR,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.0, w * 0.045)
+        ..color = Colors.white.withValues(alpha: 0.85),
+    );
+
+    // 6. Subtle geometric emblem per color (colorblind differentiation without poker-chip text)
+    final emblemPaint = Paint()
+      ..color = color.onPrimaryText.withValues(alpha: 0.92);
+    final er = capR * 0.52;
+    switch (color) {
+      case PlayerColor.red:
+        // Diamond
+        final p = Path()
+          ..moveTo(domeCenter.dx, domeCenter.dy - er)
+          ..lineTo(domeCenter.dx + er, domeCenter.dy)
+          ..lineTo(domeCenter.dx, domeCenter.dy + er)
+          ..lineTo(domeCenter.dx - er, domeCenter.dy)
+          ..close();
+        canvas.drawPath(p, emblemPaint);
+      case PlayerColor.green:
+        // Upward triangle
+        final p = Path()
+          ..moveTo(domeCenter.dx, domeCenter.dy - er)
+          ..lineTo(domeCenter.dx + er * 0.9, domeCenter.dy + er * 0.75)
+          ..lineTo(domeCenter.dx - er * 0.9, domeCenter.dy + er * 0.75)
+          ..close();
+        canvas.drawPath(p, emblemPaint);
+      case PlayerColor.yellow:
+        // Solid crown dot
+        canvas.drawCircle(domeCenter, er * 0.72, emblemPaint);
+      case PlayerColor.blue:
+        // Rounded square
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: domeCenter,
+              width: er * 1.35,
+              height: er * 1.35,
+            ),
+            Radius.circular(er * 0.25),
+          ),
+          emblemPaint,
+        );
+    }
+
+    // 7. Top-left glossy specular gleam
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(domeCenter.dx - domeR * 0.30, domeCenter.dy - domeR * 0.34),
+        width: domeR * 0.42,
+        height: domeR * 0.24,
+      ),
+      Paint()..color = Colors.white.withValues(alpha: 0.42),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SculptedPawnPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.elevated != elevated;
 }

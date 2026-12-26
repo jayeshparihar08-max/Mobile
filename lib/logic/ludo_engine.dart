@@ -87,6 +87,13 @@ class LudoGameController extends LudoMatchController {
     return sorted;
   }
 
+  String _turnPrefix(String name) {
+    final trimmed = name.trim();
+    if (trimmed.toLowerCase() == 'you') return 'Your turn';
+    if (trimmed.toLowerCase().endsWith('s')) return "$trimmed' turn";
+    return "$trimmed's turn";
+  }
+
   void _initMatch() {
     players = config.players.map((setup) {
       final tokens = List<LudoToken>.generate(4, (slot) {
@@ -113,7 +120,7 @@ class LudoGameController extends LudoMatchController {
     _consecutiveSixes = 0;
     _phase = TurnPhase.waitingForRoll;
     _legalMoves = const [];
-    _statusBanner = "${currentPlayer.name}'s turn — Tap dice to roll";
+    _statusBanner = '${_turnPrefix(currentPlayer.name)} — Tap dice';
   }
 
   @override
@@ -479,8 +486,8 @@ class LudoGameController extends LudoMatchController {
 
     _phase = TurnPhase.waitingForRoll;
     _statusBanner = currentPlayer.type.isBot
-        ? "${currentPlayer.name}'s turn..."
-        : "${currentPlayer.name}'s turn — Tap dice";
+        ? _turnPrefix(currentPlayer.name)
+        : '${_turnPrefix(currentPlayer.name)} — Tap dice';
     notifyListeners();
 
     if (currentPlayer.type.isBot) {

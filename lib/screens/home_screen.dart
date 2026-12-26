@@ -290,6 +290,212 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildTopBar() {
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              button: true,
+              label: 'Edit player profile, $_profileName, $_wins wins',
+              child: MergeSemantics(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(28),
+                  onTap: _editProfile,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: 48,
+                      minWidth: 48,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(6, 5, 14, 5),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.36),
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(
+                          color: const Color(0xFFFFD54F).withValues(alpha: 0.7),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AvatarBadge(
+                            avatarIndex: _profileAvatar,
+                            accentColor: PlayerColor.red.primary,
+                            size: 34,
+                          ),
+                          const SizedBox(width: 8),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _profileName,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              Text(
+                                '$_wins Wins',
+                                style: const TextStyle(
+                                  color: Color(0xFFFFE082),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Semantics(
+              label: '$_coins Royal Coins',
+              child: ExcludeSemantics(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.36),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: const Color(0xFFFFD54F).withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.monetization_on_rounded,
+                        color: Color(0xFFFFD54F),
+                        size: 18,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '$_coins',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton.filled(
+              tooltip: 'How to Play',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.black.withValues(alpha: 0.36),
+                side: BorderSide(
+                  color: const Color(0xFFFFD54F).withValues(alpha: 0.55),
+                ),
+              ),
+              onPressed: _openRules,
+              icon: const Icon(
+                Icons.help_outline_rounded,
+                color: Color(0xFFFFE082),
+              ),
+            ),
+            const SizedBox(width: 6),
+            IconButton.filled(
+              tooltip: 'Settings',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.black.withValues(alpha: 0.36),
+                side: BorderSide(
+                  color: const Color(0xFFFFD54F).withValues(alpha: 0.55),
+                ),
+              ),
+              onPressed: _openSettings,
+              icon: const Icon(
+                Icons.settings_rounded,
+                color: Color(0xFFFFE082),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRoyalTitlePlaque() {
+    return Column(
+      children: [
+        const CrownLogo(size: 100),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF8B1A1A), Color(0xFF540D0D)],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFFFD54F), width: 2.4),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.48),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Semantics(
+            header: true,
+            child: ShaderMask(
+              shaderCallback: (bounds) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFFFFF8E1),
+                  Color(0xFFFFD54F),
+                  Color(0xFFFF8F00),
+                ],
+              ).createShader(bounds),
+              child: const Text(
+                'LUDO KING',
+                style: TextStyle(
+                  fontFamily: 'serif',
+                  fontSize: 34,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 3.0,
+                  color: Colors.white,
+                  shadows: [
+                    Shadow(
+                      color: Color(0xFF3A0707),
+                      offset: Offset(0, 3),
+                      blurRadius: 4,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -299,459 +505,347 @@ class _HomeScreenState extends State<HomeScreen> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               return SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 12,
-                ),
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
-                    minHeight: (constraints.maxHeight - 24).clamp(0, 2000),
+                    minHeight: (constraints.maxHeight - 28).clamp(0, 2000),
                   ),
-                  child: Center(
+                  child: Align(
+                    alignment: Alignment.topCenter,
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 520),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // Top Profile + Coins + Actions Bar
-                          Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Semantics(
-                                    button: true,
-                                    label:
-                                        'Edit player profile, $_profileName, $_wins wins',
-                                    child: MergeSemantics(
-                                      child: InkWell(
-                                        borderRadius: BorderRadius.circular(28),
-                                        onTap: _editProfile,
-                                        child: ConstrainedBox(
-                                          constraints: const BoxConstraints(
-                                            minHeight: 48,
-                                            minWidth: 48,
-                                          ),
-                                          child: Container(
-                                            padding: const EdgeInsets.fromLTRB(
-                                              6,
-                                              5,
-                                              14,
-                                              5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: Colors.black
-                                                  .withValues(alpha: 0.36),
-                                              borderRadius:
-                                                  BorderRadius.circular(28),
-                                              border: Border.all(
-                                                color: const Color(0xFFFFD54F)
-                                                    .withValues(alpha: 0.7),
-                                              ),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                AvatarBadge(
-                                                  avatarIndex: _profileAvatar,
-                                                  accentColor:
-                                                      PlayerColor.red.primary,
-                                                  size: 34,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    Text(
-                                                      _profileName,
-                                                      style: const TextStyle(
-                                                        color: Colors.white,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                        fontSize: 13.5,
-                                                      ),
-                                                    ),
-                                                    Text(
-                                                      '$_wins Wins',
-                                                      style: const TextStyle(
-                                                        color:
-                                                            Color(0xFFFFE082),
-                                                        fontSize: 11,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Semantics(
-                                    label: '$_coins Royal Coins',
-                                    child: ExcludeSemantics(
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 8,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.black
-                                              .withValues(alpha: 0.36),
-                                          borderRadius:
-                                              BorderRadius.circular(20),
-                                          border: Border.all(
-                                            color: const Color(0xFFFFD54F)
-                                                .withValues(alpha: 0.6),
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const Icon(
-                                              Icons.monetization_on_rounded,
-                                              color: Color(0xFFFFD54F),
-                                              size: 18,
-                                            ),
-                                            const SizedBox(width: 5),
-                                            Text(
-                                              '$_coins',
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.w800,
-                                                fontSize: 13,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton.filled(
-                                    tooltip: 'How to Play',
-                                    constraints: const BoxConstraints(
-                                      minWidth: 48,
-                                      minHeight: 48,
-                                    ),
-                                    style: IconButton.styleFrom(
-                                      backgroundColor:
-                                          Colors.black.withValues(alpha: 0.36),
-                                    ),
-                                    onPressed: _openRules,
-                                    icon: const Icon(
-                                      Icons.help_outline_rounded,
-                                      color: Color(0xFFFFE082),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  IconButton.filled(
-                                    tooltip: 'Settings',
-                                    constraints: const BoxConstraints(
-                                      minWidth: 48,
-                                      minHeight: 48,
-                                    ),
-                                    style: IconButton.styleFrom(
-                                      backgroundColor:
-                                          Colors.black.withValues(alpha: 0.36),
-                                    ),
-                                    onPressed: _openSettings,
-                                    icon: const Icon(
-                                      Icons.settings_rounded,
-                                      color: Color(0xFFFFE082),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
+                          _buildTopBar(),
+                          const SizedBox(height: 18),
+                          _buildRoyalTitlePlaque(),
+                          const SizedBox(height: 22),
 
-                          const SizedBox(height: 14),
-
-                          // Hero Crown + Ludo King Emblem
-                          Column(
-                            children: [
-                              const CrownLogo(size: 92),
-                              const SizedBox(height: 6),
-                              Semantics(
-                                header: true,
-                                child: ShaderMask(
-                                  shaderCallback: (bounds) =>
-                                      const LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Color(0xFFFFF59D),
-                                      Color(0xFFFFC107),
-                                      Color(0xFFFF8F00),
-                                    ],
-                                  ).createShader(bounds),
-                                  child: const Text(
-                                    'LUDO KING',
-                                    style: TextStyle(
-                                      fontSize: 38,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 2.5,
-                                      color: Colors.white,
-                                      shadows: [
-                                        Shadow(
-                                          color: Colors.black54,
-                                          offset: Offset(0, 4),
-                                          blurRadius: 8,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.32),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: const Color(0xFFFFD54F)
-                                        .withValues(alpha: 0.45),
-                                  ),
-                                ),
-                                child: Text(
-                                  'ROYAL BOARD EDITION • ${_boardTheme.label.toUpperCase()}',
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Color(0xFFFFE082),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.2,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: 16),
-
-                          // Featured Online Multiplayer Card
-                          Semantics(
-                            button: true,
-                            label:
+                          // Tier 1: Hero Online Multiplayer Banner
+                          _TactileGameButton(
+                            semanticsLabel:
                                 'ONLINE MULTIPLAYER, Play live with room codes or quick match',
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(20),
-                                onTap: _openOnlineLobby,
-                                child: Ink(
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        Color(0xFFB91C1C),
-                                        Color(0xFF7F1D1D),
-                                      ],
-                                    ),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: const Color(0xFFFFD54F),
-                                      width: 2.2,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color:
-                                            Colors.black.withValues(alpha: 0.38),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 5),
+                            gradient: const [
+                              Color(0xFFC81E1E),
+                              Color(0xFF881313),
+                            ],
+                            lipColor: const Color(0xFF4C0505),
+                            borderColor: const Color(0xFFFFD54F),
+                            onTap: _openOnlineLobby,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            child: Row(
+                              children: [
+                                const ModeEmblem(
+                                  kind: ModeEmblemKind.online,
+                                  size: 46,
+                                ),
+                                const SizedBox(width: 14),
+                                const Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'ONLINE MULTIPLAYER',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 15.5,
+                                          letterSpacing: 0.7,
+                                        ),
+                                      ),
+                                      SizedBox(height: 2),
+                                      Text(
+                                        'Live rooms, 6-letter codes & quick match',
+                                        style: TextStyle(
+                                          color: Color(0xFFFFE4E6),
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ],
                                   ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 14,
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.25),
+                                    shape: BoxShape.circle,
                                   ),
-                                  child: ExcludeSemantics(
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.all(10),
-                                          decoration: BoxDecoration(
-                                            color: Colors.black
-                                                .withValues(alpha: 0.25),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: const Icon(
-                                            Icons.public_rounded,
-                                            color: Color(0xFFFFE082),
-                                            size: 28,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 14),
-                                        const Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Text(
-                                                'ONLINE MULTIPLAYER',
-                                                style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontWeight: FontWeight.w900,
-                                                  fontSize: 15,
-                                                  letterSpacing: 0.7,
-                                                ),
-                                              ),
-                                              SizedBox(height: 2),
-                                              Text(
-                                                'Live rooms, 6-letter codes & quick match',
-                                                style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        const Icon(
-                                          Icons.arrow_forward_ios_rounded,
-                                          color: Color(0xFFFFE082),
-                                          size: 18,
-                                        ),
-                                      ],
-                                    ),
+                                  child: const Icon(
+                                    Icons.arrow_forward_ios_rounded,
+                                    color: Color(0xFFFFE082),
+                                    size: 16,
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
                           ),
 
                           const SizedBox(height: 12),
 
-                          // Mode Cards 2x2 Responsive Grid
-                          Column(
+                          // Tier 2: Asymmetric Split Primary Modes (Vs Computer & Pass & Play)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: _ModeCard(
-                                      title: 'VS COMPUTER',
-                                      subtitle: 'Battle smart AI bots',
-                                      icon: Icons.smart_toy_rounded,
-                                      gradient: const [
-                                        Color(0xFFB45309),
-                                        Color(0xFF92400E),
-                                      ],
-                                      borderColor: const Color(0xFFFDE68A),
-                                      onTap: () => _openSetup(
-                                        mode: GameMode.classic,
-                                        vsComputer: true,
-                                      ),
-                                    ),
+                              Expanded(
+                                child: _TactileGameButton(
+                                  semanticsLabel:
+                                      'VS COMPUTER, Battle smart AI bots',
+                                  gradient: const [
+                                    Color(0xFFB45309),
+                                    Color(0xFF78350F),
+                                  ],
+                                  lipColor: const Color(0xFF451A03),
+                                  borderColor: const Color(0xFFFFD54F),
+                                  onTap: () => _openSetup(
+                                    mode: GameMode.classic,
+                                    vsComputer: true,
                                   ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: _ModeCard(
-                                      title: 'PASS & PLAY',
-                                      subtitle: '2-4 local players',
-                                      icon: Icons.groups_rounded,
-                                      gradient: const [
-                                        Color(0xFF15803D),
-                                        Color(0xFF14532D),
-                                      ],
-                                      borderColor: const Color(0xFF86EFAC),
-                                      onTap: () => _openSetup(
-                                        mode: GameMode.classic,
-                                        vsComputer: false,
-                                      ),
-                                    ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 14,
                                   ),
-                                ],
+                                  child: const Column(
+                                    children: [
+                                      ModeEmblem(
+                                        kind: ModeEmblemKind.vsComputer,
+                                        size: 46,
+                                      ),
+                                      SizedBox(height: 8),
+                                      Text(
+                                        'VS COMPUTER',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 13.5,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                      SizedBox(height: 2),
+                                      Text(
+                                        'Solo vs AI',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: Color(0xFFFEF3C7),
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
-                              const SizedBox(height: 12),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: _ModeCard(
-                                      title: 'QUICK LUDO',
-                                      subtitle: 'Fast 2-token rush',
-                                      icon: Icons.bolt_rounded,
-                                      gradient: const [
-                                        Color(0xFF6D28D9),
-                                        Color(0xFF4C1D95),
-                                      ],
-                                      borderColor: const Color(0xFFC4B5FD),
-                                      onTap: () => _openSetup(
-                                        mode: GameMode.quick,
-                                        vsComputer: true,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _TactileGameButton(
+                                  semanticsLabel:
+                                      'PASS & PLAY, 2-4 local players',
+                                  gradient: const [
+                                    Color(0xFF15803D),
+                                    Color(0xFF14532D),
+                                  ],
+                                  lipColor: const Color(0xFF052E16),
+                                  borderColor: const Color(0xFFFFD54F),
+                                  onTap: () => _openSetup(
+                                    mode: GameMode.classic,
+                                    vsComputer: false,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 14,
+                                  ),
+                                  child: const Column(
+                                    children: [
+                                      ModeEmblem(
+                                        kind: ModeEmblemKind.passAndPlay,
+                                        size: 46,
                                       ),
-                                    ),
+                                      SizedBox(height: 8),
+                                      Text(
+                                        'PASS & PLAY',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 13.5,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                      SizedBox(height: 2),
+                                      Text(
+                                        '2-4 on one device',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: Color(0xFFDCFCE7),
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: _ModeCard(
-                                      title: 'BOARD THEMES',
-                                      subtitle: _boardTheme.label,
-                                      icon: Icons.palette_rounded,
-                                      gradient: const [
-                                        Color(0xFF0369A1),
-                                        Color(0xFF075985),
-                                      ],
-                                      borderColor: const Color(0xFF7DD3FC),
-                                      onTap: _openSettings,
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             ],
                           ),
 
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
 
-                          // Instant Quick Start Button
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFFFC107),
-                                foregroundColor: const Color(0xFF211600),
-                                minimumSize: const Size.fromHeight(52),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 14),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(18),
+                          // Tier 3: Quick Ludo Rush (wider) + Board Themes utility chip (narrower)
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                              Expanded(
+                                flex: 6,
+                                child: _TactileGameButton(
+                                  semanticsLabel:
+                                      'QUICK LUDO, Fast 2-token rush',
+                                  gradient: const [
+                                    Color(0xFF6D28D9),
+                                    Color(0xFF4C1D95),
+                                  ],
+                                  lipColor: const Color(0xFF2E1065),
+                                  borderColor: const Color(0xFFFFD54F),
+                                  onTap: () => _openSetup(
+                                    mode: GameMode.quick,
+                                    vsComputer: true,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 12,
+                                  ),
+                                  child: const Row(
+                                    children: [
+                                      ModeEmblem(
+                                        kind: ModeEmblemKind.quickRush,
+                                        size: 38,
+                                      ),
+                                      SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Text(
+                                              'QUICK LUDO',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w900,
+                                                fontSize: 13.5,
+                                                letterSpacing: 0.4,
+                                              ),
+                                            ),
+                                            SizedBox(height: 1),
+                                            Text(
+                                              '2-token rush',
+                                              style: TextStyle(
+                                                color: Color(0xFFEDE9FE),
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                elevation: 8,
                               ),
-                              onPressed: _quickPlay4P,
-                              icon: const Icon(Icons.casino_rounded, size: 24),
-                              label: const Text(
-                                'QUICK PLAY (4P VS BOTS)',
-                                style: TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                flex: 4,
+                                child: _TactileGameButton(
+                                  semanticsLabel:
+                                      'BOARD THEMES, ${_boardTheme.label}',
+                                  gradient: const [
+                                    Color(0xFF0369A1),
+                                    Color(0xFF0C4A6E),
+                                  ],
+                                  lipColor: const Color(0xFF082F49),
+                                  borderColor: const Color(0xFFFFD54F),
+                                  onTap: _openSettings,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 12,
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(
+                                        Icons.palette_rounded,
+                                        color: Color(0xFFFFE082),
+                                        size: 20,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      const Text(
+                                        'BOARD THEMES',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                      Text(
+                                        _boardTheme.label,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Color(0xFFE0F2FE),
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
+                            ],
+                          ),
+                        ),
+
+                          const SizedBox(height: 20),
+
+                          // Tier 4: Bottom Embossed Primary CTA
+                          _TactileGameButton(
+                            semanticsLabel: 'QUICK PLAY (4P VS BOTS)',
+                            gradient: const [
+                              Color(0xFFFFE082),
+                              Color(0xFFFFB300),
+                            ],
+                            lipColor: const Color(0xFFB45309),
+                            borderColor: const Color(0xFFFFF8E1),
+                            onTap: _quickPlay4P,
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.casino_rounded,
+                                  color: Color(0xFF211600),
+                                  size: 24,
+                                ),
+                                SizedBox(width: 10),
+                                Text(
+                                  'QUICK PLAY (4P VS BOTS)',
+                                  style: TextStyle(
+                                    color: Color(0xFF211600),
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.8,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -768,88 +862,63 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _ModeCard extends StatelessWidget {
-  const _ModeCard({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
+class _TactileGameButton extends StatelessWidget {
+  const _TactileGameButton({
+    required this.semanticsLabel,
     required this.gradient,
+    required this.lipColor,
     required this.borderColor,
     required this.onTap,
+    required this.padding,
+    required this.child,
   });
 
-  final String title;
-  final String subtitle;
-  final IconData icon;
+  final String semanticsLabel;
   final List<Color> gradient;
+  final Color lipColor;
   final Color borderColor;
   final VoidCallback onTap;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: '$title, $subtitle',
+      label: semanticsLabel,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 118),
-            child: Ink(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: gradient,
-                ),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: borderColor, width: 2),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.35),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Ink(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: gradient,
                   ),
-                ],
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              child: ExcludeSemantics(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(9),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.22),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(icon, color: Colors.white, size: 26),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: borderColor, width: 1.8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: lipColor,
+                      offset: const Offset(0, 4),
+                      blurRadius: 0,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 13.5,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.42),
+                      blurRadius: 10,
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),
+                padding: padding,
+                child: ExcludeSemantics(child: child),
               ),
             ),
           ),
